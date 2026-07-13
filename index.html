@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Weather Dashboard</title>
+<meta name="description" content="Search any city for current conditions, hourly and 7-day forecasts, air quality, and weather advisories." />
+<meta name="theme-color" content="#eef2f8" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='26' cy='26' r='13' fill='%23e8a33d'/%3E%3Cellipse cx='30' cy='42' rx='19' ry='13' fill='%235fd4d0'/%3E%3C/svg%3E" />
+
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem('weatherdash:theme');
+      var theme = (stored === 'light' || stored === 'dark')
+        ? stored
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    } catch (err) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  })();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/layout.css" />
+<link rel="stylesheet" href="css/components.css" />
+<link rel="stylesheet" href="css/animations.css" />
+<link rel="stylesheet" href="css/responsive.css" />
+<link rel="stylesheet" href="css/dark.css" />
+</head>
+<body>
+
+<div class="app-shell">
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="9" cy="8.5" r="4" fill="currentColor" />
+          <ellipse cx="13.5" cy="16" rx="8" ry="5.5" fill="currentColor" />
+        </svg>
+      </span>
+      <span class="brand-name">Weather Dashboard</span>
+    </div>
+
+    <form class="search-form" id="searchForm" role="search" autocomplete="off">
+      <div class="search-field">
+        <button type="submit" class="search-submit-btn" aria-label="Search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+            <line x1="16.4" y1="16.4" x2="21" y2="21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+        <input id="searchInput" type="text" placeholder="Search city or postal code" aria-label="Search for a city or postal code" autocomplete="off" />
+      </div>
+      <div class="suggestions-panel" id="suggestionsPanel" role="listbox" aria-label="Search suggestions" hidden></div>
+    </form>
+
+    <div class="header-actions">
+      <button type="button" id="locationBtn" class="icon-btn" aria-label="Use my location" title="Use my location">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" fill="currentColor" />
+          <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6" />
+          <g stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <line x1="12" y1="1" x2="12" y2="4" />
+            <line x1="12" y1="20" x2="12" y2="23" />
+            <line x1="1" y1="12" x2="4" y2="12" />
+            <line x1="20" y1="12" x2="23" y2="12" />
+          </g>
+        </svg>
+      </button>
+      <button type="button" id="unitToggle" class="pill-btn" aria-label="Switch to Fahrenheit">&deg;C</button>
+      <button type="button" id="refreshBtn" class="icon-btn" aria-label="Refresh forecast" title="Refresh forecast">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-3-6.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M21 3v6h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button type="button" id="themeToggle" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark mode"></button>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <div class="error-banner" id="errorBanner" role="alert" hidden>
+      <span id="errorMessage"></span>
+      <button type="button" class="icon-btn" aria-label="Dismiss" onclick="this.closest('.error-banner').hidden = true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><line x1="19" y1="5" x2="5" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
+    </div>
+
+    <div class="offline-banner" id="offlineBanner" role="status" hidden>
+      <span id="offlineMessage"></span>
+    </div>
+
+    <section class="hero" id="heroSection" data-sky="clear-day" aria-label="Current weather">
+      <div class="sky-backdrop" aria-hidden="true">
+        <div class="sky-glow"></div>
+        <div class="cloud-particle cloud-a"></div>
+        <div class="cloud-particle cloud-b"></div>
+        <div class="cloud-particle cloud-c"></div>
+        <div class="star-particle star-a"></div>
+        <div class="star-particle star-b"></div>
+        <div class="star-particle star-c"></div>
+        <div class="star-particle star-d"></div>
+        <div class="rain-particle rain-a"></div>
+        <div class="rain-particle rain-b"></div>
+        <div class="rain-particle rain-c"></div>
+        <div class="snow-particle snow-a"></div>
+        <div class="snow-particle snow-b"></div>
+        <div class="snow-particle snow-c"></div>
+      </div>
+
+      <div class="hero-top">
+        <div class="hero-icon" id="heroIcon"></div>
+        <button type="button" class="favorite-btn" id="favoriteBtn" aria-pressed="false" aria-label="Save to favorites"></button>
+      </div>
+
+      <div class="hero-body">
+        <div class="hero-temp-row">
+          <span class="hero-temp" id="heroTemp">--&deg;</span>
+        </div>
+        <p class="hero-description" id="heroDescription">Loading&hellip;</p>
+        <div class="hero-location-row">
+          <span class="hero-location-name" id="heroLocationName">--</span>
+          <span class="hero-location-secondary" id="heroLocationSecondary"></span>
+        </div>
+        <div class="hero-meta-row">
+          <span class="hero-feels-like" id="heroFeelsLike"></span>
+          <span class="hero-meta-dot">&middot;</span>
+          <span class="hero-high-low" id="heroHighLow"></span>
+        </div>
+      </div>
+
+      <div class="hero-footer-row">
+        <span class="hero-updated" id="heroUpdated"></span>
+      </div>
+    </section>
+
+    <section class="advisories" id="advisoriesSection" aria-label="Weather advisories" hidden>
+      <div class="advisories-list" id="advisoriesList"></div>
+    </section>
+
+    <section class="detail-grid" id="detailGrid" aria-label="Current conditions detail"></section>
+
+    <section class="panel hourly-panel" aria-label="Hourly forecast">
+      <div class="panel-heading">
+        <h2>Hourly forecast</h2>
+        <span class="eyebrow">Next 24 hours</span>
+      </div>
+      <div class="hourly-scroller" id="hourlyScroller"></div>
+    </section>
+
+    <section class="panel chart-panel" aria-label="Temperature trend">
+      <div class="panel-heading">
+        <h2>Temperature trend</h2>
+        <span class="eyebrow">&middot; Chance of rain</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="tempChart" role="img" aria-label="Line chart of temperature over the next 24 hours, with a bar overlay showing chance of rain"></canvas>
+      </div>
+    </section>
+
+    <section class="panel daily-panel" aria-label="7-day forecast">
+      <div class="panel-heading">
+        <h2>7-day forecast</h2>
+      </div>
+      <div class="daily-list" id="dailyList"></div>
+    </section>
+
+    <div class="side-panels">
+      <section class="panel favorites-panel" id="favoritesSection" aria-label="Favorite cities">
+        <div class="panel-heading">
+          <h2>Favorites</h2>
+        </div>
+        <div class="chip-list" id="favoritesList"></div>
+      </section>
+
+      <section class="panel recent-panel" id="recentSection" aria-label="Recent searches">
+        <div class="panel-heading">
+          <h2>Recent searches</h2>
+        </div>
+        <div class="chip-list" id="recentList"></div>
+      </section>
+    </div>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>Weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) &middot; Location lookup by <a href="https://www.bigdatacloud.com" target="_blank" rel="noopener">BigDataCloud</a></p>
+  </footer>
+
+  <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="loadingMessage">Loading forecast&hellip;</p>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
