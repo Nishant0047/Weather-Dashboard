@@ -1,0 +1,72 @@
+@media (max-width: 860px) {
+  .app-shell {
+    padding: var(--space-3) var(--space-4) var(--space-7);
+    gap: var(--space-4);
+  }
+
+  .detail-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .side-panels {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    min-height: 280px;
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  .search-form {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .brand-name {
+    display: none;
+  }
+
+  .daily-row {
+    grid-template-columns: 52px 26px 1fr 34px;
+    column-gap: var(--space-2);
+  }
+
+  .daily-precip,
+  .daily-range-track {
+    display: none;
+  }
+
+  .daily-temp-max {
+    text-align: right;
+  }
+
+  .hourly-item {
+    width: 58px;
+  }
+
+  .panel {
+    padding: var(--space-4);
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-temp {
+    font-size: clamp(56px, 18vw, 80px);
+  }
+
+  .header-actions {
+    gap: var(--space-1);
+  }
+
+  .pill-btn {
+    min-width: 40px;
+    padding: 0 var(--space-2);
+  }
+}
